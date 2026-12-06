@@ -45,6 +45,46 @@ def route_penalty(supplier, affected_route):
     return 0
 
 
+# How many points a supplier loses when the corridor it depends on has the
+# highest possible risk (100). A corridor at risk 80 costs 80 * 0.5 = 40 points.
+LIVE_RISK_WEIGHT = 0.5
+
+
+def live_corridor_risk(supplier, corridor_risks):
+    """
+    Return the current risk (0 to 100) of the most dangerous corridor on this
+    supplier's way to the buyer.
+
+    corridor_risks looks like {"Strait of Hormuz": 85, "Red Sea": 40} and comes
+    from the news analysis (Agent 1). Corridors the supplier does not use are
+    ignored, so a Red Sea problem does not hurt a supplier that never goes
+    through the Red Sea.
+    """
+
+    if not corridor_risks:
+        return 0
+
+    current_risk = {}
+
+    for name, score in corridor_risks.items():
+        if isinstance(score, bool) or not isinstance(score, (int, float)):
+            continue
+
+        key = normalize_corridor(name)
+        current_risk[key] = max(score, current_risk.get(key, 0))
+
+    supplier_corridors = list(supplier.get("passes_through", []))
+    supplier_corridors.append(supplier.get("route", ""))
+
+    exposure = [
+        current_risk[normalize_corridor(corridor)]
+        for corridor in supplier_corridors
+        if normalize_corridor(corridor) in current_risk
+    ]
+
+    return max(exposure, default=0)
+
+
 def volume_score(volume_needed, supplier_volume):
 
     if supplier_volume >= volume_needed:
