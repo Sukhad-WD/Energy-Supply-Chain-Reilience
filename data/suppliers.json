@@ -6,6 +6,12 @@
         "delivery_days": 5,
         "available_volume": 2500000,
         "route": "Arabian Sea",
+        "passes_through": [
+            "Strait of Hormuz",
+            "Gulf of Oman",
+            "Middle East",
+            "Middle East Oil Supply"
+        ],
         "risk": 18
     },
     {
@@ -15,6 +21,12 @@
         "delivery_days": 4,
         "available_volume": 2000000,
         "route": "Arabian Sea",
+        "passes_through": [
+            "Strait of Hormuz",
+            "Gulf of Oman",
+            "Middle East",
+            "Middle East Oil Supply"
+        ],
         "risk": 15
     },
     {
@@ -24,6 +36,12 @@
         "delivery_days": 16,
         "available_volume": 4500000,
         "route": "Baltic Sea",
+        "passes_through": [
+            "Baltic Sea",
+            "Suez Canal",
+            "Red Sea",
+            "Bab el-Mandeb"
+        ],
         "risk": 42
     },
     {
@@ -33,6 +51,9 @@
         "delivery_days": 21,
         "available_volume": 5000000,
         "route": "Atlantic",
+        "passes_through": [
+            "Atlantic"
+        ],
         "risk": 12
     },
     {
@@ -42,6 +63,9 @@
         "delivery_days": 23,
         "available_volume": 3200000,
         "route": "Atlantic",
+        "passes_through": [
+            "Atlantic"
+        ],
         "risk": 14
     },
     {
@@ -51,6 +75,9 @@
         "delivery_days": 18,
         "available_volume": 2200000,
         "route": "Cape Route",
+        "passes_through": [
+            "Cape Route"
+        ],
         "risk": 28
     },
     {
@@ -60,6 +87,12 @@
         "delivery_days": 6,
         "available_volume": 2700000,
         "route": "Arabian Sea",
+        "passes_through": [
+            "Strait of Hormuz",
+            "Gulf of Oman",
+            "Middle East",
+            "Middle East Oil Supply"
+        ],
         "risk": 17
     },
     {
@@ -69,6 +102,12 @@
         "delivery_days": 7,
         "available_volume": 2400000,
         "route": "Arabian Sea",
+        "passes_through": [
+            "Strait of Hormuz",
+            "Gulf of Oman",
+            "Middle East",
+            "Middle East Oil Supply"
+        ],
         "risk": 30
     }
 ]
