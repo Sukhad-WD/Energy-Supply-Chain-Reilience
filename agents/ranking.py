@@ -1,9 +1,32 @@
 from utils.scoring import (
-    LIVE_RISK_WEIGHT,
+    CLOSED_RISK_THRESHOLD,
+    corridor_penalty,
     live_corridor_risk,
-    route_penalty,
     volume_score,
 )
+
+
+def current_corridor_risks(impact):
+    """
+    Return {corridor: current risk 0-100} for the ranking.
+
+    Best case: the news analysis (Agent 1) gave a risk for every corridor.
+    Otherwise only the single most affected route is known: use the overall
+    risk score of the scenario for it, and if even that is missing, assume the
+    worst (the route counts as closed).
+    """
+
+    corridor_risks = impact.get("corridor_risks")
+
+    if corridor_risks:
+        return corridor_risks
+
+    route = impact.get("affected_route")
+
+    if route:
+        return {route: impact.get("risk_score", CLOSED_RISK_THRESHOLD)}
+
+    return {}
 
 
 def calculate_score(supplier, impact):
@@ -13,6 +36,7 @@ def calculate_score(supplier, impact):
     Nearest : fewer delivery days lose fewer points.
     Safest  : a lower built-in supplier risk loses fewer points, and so does
               not depending on corridors that the latest news says are risky.
+              A corridor that counts as closed costs the most.
     """
 
     score = 100
@@ -23,22 +47,12 @@ def calculate_score(supplier, impact):
 
     score -= supplier["risk"] * 0.5
 
-    corridor_risks = impact.get("corridor_risks")
-
-    if corridor_risks:
-        # Current situation from the news: the riskier the corridors this
-        # supplier depends on are right now, the more points it loses.
-        score -= (
-            live_corridor_risk(supplier, corridor_risks)
-            * LIVE_RISK_WEIGHT
-        )
-    else:
-        # No per-corridor risks available: fall back to the single
-        # most affected route.
-        score -= route_penalty(
+    score -= corridor_penalty(
+        live_corridor_risk(
             supplier,
-            impact["affected_route"]
+            current_corridor_risks(impact)
         )
+    )
 
     score += volume_score(
         impact["required_volume"],
@@ -50,7 +64,7 @@ def calculate_score(supplier, impact):
 
 def rank_suppliers(suppliers, impact):
 
-    corridor_risks = impact.get("corridor_risks")
+    corridor_risks = current_corridor_risks(impact)
 
     for supplier in suppliers:
 
@@ -59,11 +73,10 @@ def rank_suppliers(suppliers, impact):
             impact
         )
 
-        if corridor_risks:
-            supplier["live_corridor_risk"] = live_corridor_risk(
-                supplier,
-                corridor_risks
-            )
+        supplier["live_corridor_risk"] = live_corridor_risk(
+            supplier,
+            corridor_risks
+        )
 
     suppliers.sort(
         key=lambda x:x["score"],

@@ -4,6 +4,7 @@
         "supplier": "Saudi Aramco",
         "cost_per_barrel": 78,
         "delivery_days": 5,
+        "distance_nm": 1550,
         "available_volume": 2500000,
         "route": "Arabian Sea",
         "passes_through": [
@@ -19,6 +20,7 @@
         "supplier": "ADNOC",
         "cost_per_barrel": 80,
         "delivery_days": 4,
+        "distance_nm": 1350,
         "available_volume": 2000000,
         "route": "Arabian Sea",
         "passes_through": [
@@ -33,7 +35,8 @@
         "country": "Russia",
         "supplier": "Rosneft",
         "cost_per_barrel": 72,
-        "delivery_days": 16,
+        "delivery_days": 25,
+        "distance_nm": 7900,
         "available_volume": 4500000,
         "route": "Baltic Sea",
         "passes_through": [
@@ -48,7 +51,8 @@
         "country": "USA",
         "supplier": "ExxonMobil",
         "cost_per_barrel": 82,
-        "delivery_days": 21,
+        "delivery_days": 34,
+        "distance_nm": 10500,
         "available_volume": 5000000,
         "route": "Atlantic",
         "passes_through": [
@@ -60,7 +64,8 @@
         "country": "Brazil",
         "supplier": "Petrobras",
         "cost_per_barrel": 79,
-        "delivery_days": 23,
+        "delivery_days": 28,
+        "distance_nm": 8700,
         "available_volume": 3200000,
         "route": "Atlantic",
         "passes_through": [
@@ -72,7 +77,8 @@
         "country": "Nigeria",
         "supplier": "NNPC",
         "cost_per_barrel": 77,
-        "delivery_days": 18,
+        "delivery_days": 27,
+        "distance_nm": 8500,
         "available_volume": 2200000,
         "route": "Cape Route",
         "passes_through": [
@@ -84,7 +90,8 @@
         "country": "Kuwait",
         "supplier": "KPC",
         "cost_per_barrel": 76,
-        "delivery_days": 6,
+        "delivery_days": 5,
+        "distance_nm": 1700,
         "available_volume": 2700000,
         "route": "Arabian Sea",
         "passes_through": [
@@ -99,7 +106,8 @@
         "country": "Iraq",
         "supplier": "SOMO",
         "cost_per_barrel": 74,
-        "delivery_days": 7,
+        "delivery_days": 6,
+        "distance_nm": 1750,
         "available_volume": 2400000,
         "route": "Arabian Sea",
         "passes_through": [

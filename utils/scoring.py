@@ -18,36 +18,23 @@ def normalize_corridor(name):
     return CORRIDOR_ALIASES.get(cleaned, cleaned)
 
 
-def route_penalty(supplier, affected_route):
-    """
-    Return 40 when the disrupted corridor is one that the supplier's oil
-    has to pass through, otherwise 0.
-    """
-
-    affected = normalize_corridor(affected_route)
-
-    # Nothing is known to be disrupted, so nobody is penalised.
-    if not affected or affected == "unknown":
-        return 0
-
-    passes_through = {
-        normalize_corridor(corridor)
-        for corridor in supplier.get("passes_through", [])
-    }
-
-    if affected in passes_through:
-        return 40
-
-    # Older rule, kept as a fallback: the supplier's own named route.
-    if affected in supplier.get("route", "").lower():
-        return 40
-
-    return 0
-
-
-# How many points a supplier loses when the corridor it depends on has the
-# highest possible risk (100). A corridor at risk 80 costs 80 * 0.5 = 40 points.
+# A corridor with a current risk below CLOSED_RISK_THRESHOLD is still open:
+# a supplier that depends on it loses half of that risk in points (risk 40 costs
+# 20 points). From CLOSED_RISK_THRESHOLD upwards the corridor counts as closed
+# and the supplier loses CLOSED_CORRIDOR_PENALTY points, which is more than any
+# other factor, so it drops below every supplier whose way is still open.
 LIVE_RISK_WEIGHT = 0.5
+CLOSED_RISK_THRESHOLD = 70
+CLOSED_CORRIDOR_PENALTY = 100
+
+
+def corridor_penalty(exposure):
+    """Points lost for a given current corridor risk (0 to 100)."""
+
+    if exposure >= CLOSED_RISK_THRESHOLD:
+        return CLOSED_CORRIDOR_PENALTY
+
+    return exposure * LIVE_RISK_WEIGHT
 
 
 def live_corridor_risk(supplier, corridor_risks):
@@ -71,6 +58,11 @@ def live_corridor_risk(supplier, corridor_risks):
             continue
 
         key = normalize_corridor(name)
+
+        # Nothing is known to be disrupted for an empty or unknown name.
+        if not key or key == "unknown":
+            continue
+
         current_risk[key] = max(score, current_risk.get(key, 0))
 
     supplier_corridors = list(supplier.get("passes_through", []))
