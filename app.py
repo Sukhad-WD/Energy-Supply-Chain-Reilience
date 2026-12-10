@@ -195,6 +195,13 @@ def run_pipeline():
 
     impact = report.model_dump()
 
+    # Current situation from the news: the risk of every corridor Agent 1
+    # found, so the ranking can avoid suppliers that depend on risky ones.
+    impact["corridor_risks"] = {
+        name: data["risk_score"]
+        for name, data in agent1_data["corridors"].items()
+    }
+
     ranked = rank_suppliers(
         suppliers,
         impact
