@@ -1,3 +1,4 @@
+import logging
 import os
 from services.pdf_service import create_pdf
 from pathlib import Path
@@ -6,7 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from services.llm_service import generate_procurement_report
+from services.llm_service import describe_ai_error, generate_procurement_report
 from services.supplier_service import get_all_suppliers
 from agents.ranking import rank_suppliers
 from Agent1.main import run_agent1
@@ -14,6 +15,8 @@ from Agent2.main import run_agent2
 from pathlib import Path
 import json
 
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Agent 3 Procurement Recommender",
@@ -47,6 +50,30 @@ class ImpactReport(BaseModel):
     affected_refineries: list[str]
 
 
+def build_ai_report(impact, ranked):
+    """
+    Create the AI report and its PDF.
+
+    If Gemini cannot be used (no key, quota used up, service down) the rest of
+    the result is still returned: the report and PDF are None and a warning
+    explains why.
+    """
+
+    try:
+        ai_report = generate_procurement_report(
+            impact,
+            ranked[:3]
+        )
+    except Exception as error:
+        logger.exception("The AI report could not be created.")
+
+        return None, None, [
+            f"AI report unavailable: {describe_ai_error(error)}"
+        ]
+
+    return ai_report, create_pdf(ai_report), []
+
+
 @app.get("/")
 def home():
     return {
@@ -66,18 +93,14 @@ def generate(report: ImpactReport):
         impact
     )
 
-    ai_report = generate_procurement_report(
-    impact,
-    ranked[:3]
-)
-
-    pdf_file = create_pdf(ai_report)
+    ai_report, pdf_file, warnings = build_ai_report(impact, ranked)
 
     return {
     "risk_score": report.risk_score,
     "top_suppliers": ranked[:3],
     "ai_report": ai_report,
-    "pdf_file": pdf_file
+    "pdf_file": pdf_file,
+    "warnings": warnings
 }
 
 # =========================================================
@@ -98,10 +121,10 @@ def generate_from_agent2():
 
     # Check that Agent 2 has produced its output
     if not agent2_output.exists():
-        return {
-            "error": "Agent 2 output not found",
-            "path": str(agent2_output)
-        }
+        raise HTTPException(
+            status_code=404,
+            detail="Agent 2 output not found. Run /api/run-pipeline first."
+        )
 
     # Read Agent 2 output
     import json
@@ -139,14 +162,8 @@ def generate_from_agent2():
         impact
     )
 
-    # Generate AI procurement recommendation
-    ai_report = generate_procurement_report(
-        impact,
-        ranked[:3]
-    )
-
-    # Generate PDF
-    pdf_file = create_pdf(ai_report)
+    # Generate the AI procurement recommendation and its PDF
+    ai_report, pdf_file, warnings = build_ai_report(impact, ranked)
 
     return {
         "source": "Agent 2",
@@ -158,7 +175,8 @@ def generate_from_agent2():
         "affected_refineries": report.affected_refineries,
         "top_suppliers": ranked[:3],
         "ai_report": ai_report,
-        "pdf_file": pdf_file
+        "pdf_file": pdf_file,
+        "warnings": warnings
     }
 
 @app.post("/api/run-pipeline")
@@ -208,25 +226,21 @@ def run_pipeline():
     )
 
     # -----------------------------
-    # GEMINI AI REPORT
+    # GEMINI AI REPORT + PDF
     # -----------------------------
-    ai_report = generate_procurement_report(
+    ai_report, pdf_file, report_warnings = build_ai_report(
         impact,
-        ranked[:3]
+        ranked
     )
 
-    # -----------------------------
-    # GENERATE PDF
-    # -----------------------------
-    pdf_file = create_pdf(
-        ai_report
-    )
+    warnings = agent1_data.get("warnings", []) + report_warnings
 
     # -----------------------------
     # FINAL RESPONSE
     # -----------------------------
     return {
-        "status": "success",
+        "status": "partial" if warnings else "success",
+        "warnings": warnings,
         "agent1": agent1_data,
         "agent2": agent2_output,
         "impact_report": impact,

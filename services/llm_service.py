@@ -6,13 +6,6 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_google_genai import ChatGoogleGenerativeAI
 load_dotenv()
 
-# Initialize Gemini through LangChain
-llm = ChatGoogleGenerativeAI(
-    model="gemini-flash-latest",
-    google_api_key=os.getenv("GEMINI_API_KEY"),
-    temperature=0.3
-)
-
 # Prompt Template
 template = """
 You are a Senior Energy Procurement Consultant.
@@ -172,7 +165,59 @@ prompt = PromptTemplate(
     template=template
 )
 
-chain = prompt | llm | StrOutputParser()
+
+
+class ReportUnavailable(Exception):
+    """Raised when the AI report cannot be created (for example no API key)."""
+
+
+_chain = None
+
+
+def _get_chain():
+    """
+    Build the Gemini chain the first time it is needed, not when this file is
+    imported. That way the app can still start (and answer its health check)
+    when GEMINI_API_KEY has not been set yet.
+    """
+
+    global _chain
+
+    if _chain is None:
+        api_key = os.getenv("GEMINI_API_KEY")
+
+        if not api_key:
+            raise ReportUnavailable(
+                "GEMINI_API_KEY is not set, so the AI report cannot be created."
+            )
+
+        llm = ChatGoogleGenerativeAI(
+            model="gemini-flash-latest",
+            google_api_key=api_key,
+            temperature=0.3
+        )
+
+        _chain = prompt | llm | StrOutputParser()
+
+    return _chain
+
+
+def describe_ai_error(error):
+    """A short, safe explanation of why Gemini could not be used."""
+
+    if isinstance(error, ReportUnavailable):
+        return str(error)
+
+    message = str(error)
+
+    if (
+        "429" in message
+        or "RESOURCE_EXHAUSTED" in message
+        or "quota" in message.lower()
+    ):
+        return "The Gemini quota is used up for now. Please try again later."
+
+    return "The Gemini service did not respond. Please try again."
 
 
 def generate_procurement_report(impact, suppliers):
@@ -203,6 +248,9 @@ Ranking Score : {supplier["score"]}
         ),
         "suppliers": supplier_text,
     }
+
+    # Raises ReportUnavailable straight away if there is no API key.
+    chain = _get_chain()
 
     # Retry Gemini if the service temporarily returns 503
     max_attempts = 4
