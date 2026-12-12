@@ -1,4 +1,5 @@
 import json
+import logging
 from datetime import datetime, timezone
 from Agent1.ai_event_analyzer import analyze_events_with_ai
 from Agent1.news_fetchers import fetch_news
@@ -7,17 +8,37 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 
+logger = logging.getLogger(__name__)
+
 # =========================================================
 # PIPELINE FUNCTION
 # =========================================================
 
 def run_agent1():
+    warnings = []
+
     articles = fetch_news(limit=30)
+
+    if not articles:
+        warnings.append(
+            "No news articles could be fetched, so there is no current "
+            "news behind this risk estimate."
+        )
 
     # --------------------------------
     # AI SEMANTIC EVENT ANALYSIS
     # --------------------------------
-    ai_events = analyze_events_with_ai(articles)
+    # If Gemini fails, carry on with the rule-based analysis below
+    # instead of failing the whole request.
+    try:
+        ai_events = analyze_events_with_ai(articles)
+    except Exception:
+        logger.exception("AI event analysis failed; using rules only.")
+        ai_events = []
+        warnings.append(
+            "AI event analysis was unavailable, so the rule-based "
+            "analysis was used instead."
+        )
 
     # Attach AI understanding to each article
     for event in ai_events:
@@ -32,6 +53,7 @@ def run_agent1():
     analysis = analyze_articles(articles)
 
     analysis["generated_at"] = datetime.now(timezone.utc).isoformat()
+    analysis["warnings"] = warnings
 
     # --------------------------------
     # SAVE OUTPUT
