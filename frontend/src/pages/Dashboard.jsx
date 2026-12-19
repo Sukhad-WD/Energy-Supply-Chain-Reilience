@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { runPipeline } from "../services/api";
+import { runPipeline, reportDownloadUrl } from "../services/api";
 
 function Dashboard() {
 
@@ -14,8 +14,6 @@ const handleRunAnalysis = async () => {
   try {
     const data = await runPipeline();
 
-    console.log("Pipeline result:", data);
-
     setResult(data);
   } catch (err) {
     console.error(err);
@@ -27,6 +25,8 @@ const handleRunAnalysis = async () => {
     setLoading(false);
   }
 };
+
+  const pdfUrl = reportDownloadUrl(result?.pdf_file);
 
   return (
     <div className="dashboard">
@@ -120,6 +120,15 @@ const handleRunAnalysis = async () => {
     <span>{error}</span>
   </div>
 )}
+
+      {result?.warnings?.length > 0 && (
+        <div className="warning-banner">
+          <strong>Analysis completed with limits</strong>
+          {result.warnings.map((warning) => (
+            <span key={warning}>{warning}</span>
+          ))}
+        </div>
+      )}
 
       {/* PIPELINE */}
       <section className="pipeline-section">
@@ -468,6 +477,34 @@ const handleRunAnalysis = async () => {
         </div>
 
       </section>
+
+
+      {/* AI PROCUREMENT REPORT */}
+      {result?.ai_report && (
+        <section className="intel-panel report-panel">
+
+          <div className="panel-header">
+            <div>
+              <span className="panel-tag">AGENT 03 OUTPUT</span>
+              <h2>AI Procurement Report</h2>
+            </div>
+
+            {pdfUrl && (
+              <a
+                className="download-button"
+                href={pdfUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                DOWNLOAD PDF
+              </a>
+            )}
+          </div>
+
+          <pre className="report-body">{result.ai_report}</pre>
+
+        </section>
+      )}
 
 
       {/* FOOTER */}
