@@ -1,5 +1,6 @@
 import logging
 import os
+import time
 from services.pdf_service import create_pdf
 from pathlib import Path
 import json
@@ -182,14 +183,26 @@ def generate_from_agent2():
 @app.post("/api/run-pipeline")
 def run_pipeline():
 
+    started = time.monotonic()
+
+    def log_step(message):
+        # flush=True makes the line appear in Render's Logs straight away,
+        # so you can see which step a slow request is stuck on.
+        print(
+            f"[pipeline +{time.monotonic() - started:.0f}s] {message}",
+            flush=True
+        )
+
     # -----------------------------
     # AGENT 1
     # -----------------------------
+    log_step("Agent 1: fetching news and analysing events")
     agent1_data = run_agent1()
 
     # -----------------------------
     # AGENT 2
     # -----------------------------
+    log_step("Agent 2: modelling the scenario")
     agent2_output = run_agent2()
 
     scenario = agent2_output["scenario"]
@@ -228,6 +241,7 @@ def run_pipeline():
     # -----------------------------
     # GEMINI AI REPORT + PDF
     # -----------------------------
+    log_step("Agent 3: ranking is done, asking Gemini for the report")
     ai_report, pdf_file, report_warnings = build_ai_report(
         impact,
         ranked
@@ -238,6 +252,8 @@ def run_pipeline():
     # -----------------------------
     # FINAL RESPONSE
     # -----------------------------
+    log_step("Finished")
+
     return {
         "status": "partial" if warnings else "success",
         "warnings": warnings,
