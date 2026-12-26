@@ -19,6 +19,8 @@ def run_agent1():
 
     articles = fetch_news(limit=30)
 
+    print(f"Agent 1: fetched {len(articles)} news articles.", flush=True)
+
     if not articles:
         warnings.append(
             "No news articles could be fetched, so there is no current "
@@ -31,6 +33,7 @@ def run_agent1():
     # If Gemini fails, carry on with the rule-based analysis below
     # instead of failing the whole request.
     try:
+        print("Agent 1: asking Gemini to analyse the events.", flush=True)
         ai_events = analyze_events_with_ai(articles)
     except Exception:
         logger.exception("AI event analysis failed; using rules only.")

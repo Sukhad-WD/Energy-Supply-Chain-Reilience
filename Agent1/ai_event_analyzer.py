@@ -21,7 +21,11 @@ def analyze_events_with_ai(articles):
     llm = ChatGoogleGenerativeAI(
         model="gemini-flash-latest",
         google_api_key=os.getenv("GEMINI_API_KEY"),
-        temperature=0
+        temperature=0,
+        # Stop waiting after 45 seconds. max_retries=1 means "try once":
+        # the library's default of 6 silent retries can take minutes.
+        timeout=45,
+        max_retries=1
     )
 
     articles_text = ""

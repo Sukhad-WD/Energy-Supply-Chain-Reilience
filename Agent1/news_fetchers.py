@@ -1,8 +1,13 @@
 import feedparser
 import re
+import requests
 from datetime import datetime, timezone
 from typing import List, Dict
 
+
+# Give up on a news site that does not answer within this many seconds,
+# instead of waiting for it forever.
+FEED_TIMEOUT_SECONDS = 10
 
 RSS_FEEDS = {
     "BBC": "https://feeds.bbci.co.uk/news/world/rss.xml",
@@ -76,7 +81,14 @@ def fetch_news(limit: int = 30) -> List[Dict]:
     for source, feed_url in RSS_FEEDS.items():
 
         try:
-            feed = feedparser.parse(feed_url)
+            response = requests.get(
+                feed_url,
+                timeout=FEED_TIMEOUT_SECONDS,
+                headers={"User-Agent": feedparser.USER_AGENT},
+            )
+            response.raise_for_status()
+
+            feed = feedparser.parse(response.content)
 
             for entry in feed.entries:
 

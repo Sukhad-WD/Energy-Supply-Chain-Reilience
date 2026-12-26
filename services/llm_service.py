@@ -194,7 +194,12 @@ def _get_chain():
         llm = ChatGoogleGenerativeAI(
             model="gemini-flash-latest",
             google_api_key=api_key,
-            temperature=0.3
+            temperature=0.3,
+            # Stop waiting after 45 seconds. max_retries=1 means "try once":
+            # the library's default of 6 silent retries can take minutes.
+            # Retries for temporary errors are handled below instead.
+            timeout=45,
+            max_retries=1
         )
 
         _chain = prompt | llm | StrOutputParser()
@@ -253,7 +258,7 @@ Ranking Score : {supplier["score"]}
     chain = _get_chain()
 
     # Retry Gemini if the service temporarily returns 503
-    max_attempts = 4
+    max_attempts = 2
 
     for attempt in range(1, max_attempts + 1):
 
